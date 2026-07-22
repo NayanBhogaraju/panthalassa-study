@@ -90,7 +90,7 @@ def wild_bootstrap_t(df, rng, B):
     t_idx = list(Xi.columns).index("t")
 
     models = np.array(df["model"])
-    groups = {g: np.where(models == g)[0] for g in set(models)}
+    groups = {g: np.where(models == g)[0] for g in pd.unique(models)}
     bs = np.empty(B)
     bs_front = np.empty(B)
     for b in range(B):
