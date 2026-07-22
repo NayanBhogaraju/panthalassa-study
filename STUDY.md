@@ -1,228 +1,416 @@
-# The Wave-to-Inference Arbitrage: A Structural Econometric Assessment
+# Sink or Float: A Structural Survey of the Wave-to-Inference Arbitrage
 
-*Working draft — methodology and results. June 2026; anchor panel revised 21 July 2026 (Gemini 2.5 Flash backfill); panel extended 21 July 2026 (post-2026-06-05 releases through Gemini 3.6 Flash / GPT-5.6 / Claude Sonnet 5); structural model extended 21 July 2026 (platform/hull capex line item, deflation prior coupled to the hedonic bootstrap, hedging discussion, comparator-archetype table).*
+*Working draft. First hull laid June 2026. Re-surveyed 21 July 2026 three times over: a
+backfilled anchor, a full panel extension through the July release wave, and a structural
+overhaul (platform capex, a coupled deflation prior, a hedging chapter, a comparator table).*
 
-## 1. Framing: this is a measurement study, not a causal replication
+## 1. What kind of document this is
 
-The object of study is not whether Panthalassa, the firm, succeeds. It is pre-revenue, pre-deployment, with no operational data to regress on. The object is the **economic thesis** the firm and its investors are implicitly betting on: that cheap, stranded wave energy can be converted into saleable AI inference at a durable margin. That thesis lives or dies on one measurable quantity — how fast the price of the inference Panthalassa would sell is falling — interacted with the firm's cost structure. The study is therefore a **price-measurement problem** (a hedonic index problem) feeding a **structural unit-economics model**, not a treatment-effect estimation. There is no endogeneity-in-the-causal-sense threat; the only real inferential threat is mis-measured or omitted product quality, which the hedonic specification is designed to address.
+Panthalassa the company is not on trial here. It's pre-revenue, pre-deployment, and has
+generated exactly zero rows of operational data to regress anything on — so there is nothing
+about the *firm* to test. What's on the table is the **bet** the firm and its backers are
+making: that cheap, stranded wave energy can be turned into saleable AI inference at a
+margin that survives contact with reality. That bet collapses to one measurable quantity —
+how fast the price of the inference Panthalassa would sell is falling — run through the
+firm's own cost structure. So this is two studies stacked: a **price-measurement** problem
+first (a hedonic index, in the jargon), whose output feeds a **structural unit-economics**
+model second. Neither half is a causal or replication exercise. There's no treatment, no
+control group, and so no endogeneity worry in the usual sense — the one thing that can
+actually poison the measurement is mistaking a quality change for a price change, and the
+hedonic spec below exists to guard against exactly that.
 
-*Company status, as of 21 July 2026 (context, not modeled).* Panthalassa remains pre-revenue.
-It closed a $140M Series B in May 2026 led by Peter Thiel (with John Doerr, Marc Benioff's
-TIME Ventures, Max Levchin's SciFi Ventures, Super Micro Computer, Fortescue Ventures, and
-others), to fund a pilot manufacturing facility near Portland, OR and Ocean-3 node
-deployment. Ocean-3 pilots in the northern Pacific are proceeding through 2026 on schedule
-against the 2027 commercial-deployment date already assumed in this study's Monte Carlo
-(`HORIZON_YR` starts 2027 in `src/config.py`) — no timeline update needed. The company states
-each node costs **$1–1.5M to manufacture, excluding logistics and maintenance** (roughly
-800t structural steel, 150t specialist alloy, 200t ballast per node), and a secondary
-capacity estimate puts each node at **~5,000 GPUs** — neither figure is company-confirmed to
-the standard the price panel holds itself to, but both are now in the structural model as
-`PLATFORM_CAPEX_NODE` / `GPUS_PER_NODE` in `config.py` (see §6), rather than left out. What
-remains genuinely unmodeled: no public wave-LCOE or duty-cycle figures have been published by
-the firm itself — an outside critique (Latitude Media, citing climate-tech analyst Michael
-Barnard) makes the same point independently — so `WAVE_LCOE` and `UTILIZATION` in §6 still
-rest on general literature ranges, not company-verified numbers. That gap is not resolved by
-this revision.
+*Where the company itself stands, 21 July 2026 — context, not an input to the model.*
+Panthalassa is still pre-revenue. It closed a $140M Series B in May 2026, Peter Thiel
+leading, with John Doerr, Marc Benioff's TIME Ventures, Max Levchin's SciFi Ventures, Super
+Micro Computer, Fortescue Ventures, and others riding along — money earmarked for a pilot
+manufacturing plant near Portland, Oregon, and for getting Ocean-3 nodes in the water. Those
+pilots are underway in the northern Pacific, on the same 2027 commercial-deployment clock
+this study already assumed (`HORIZON_YR` starts 2027 in `src/config.py` — nothing to move
+here). Two numbers from the company itself are new this revision: each node reportedly costs
+**$1–1.5M to build**, logistics and maintenance not included (roughly 800 tonnes of
+structural steel, 150 tonnes of specialist alloy, 200 tonnes of ballast), and a secondary,
+non-company estimate puts **~5,000 GPUs** on board per node. Neither figure clears the bar
+the price panel holds itself to, but both are in the model now — `PLATFORM_CAPEX_NODE` and
+`GPUS_PER_NODE` in `config.py`, detailed in §6 — instead of sitting outside it as an asterisk.
+What's still missing: Panthalassa has published no wave-LCOE or duty-cycle number of its own.
+An outside critique (Latitude Media, quoting climate-tech analyst Michael Barnard) flags the
+identical gap independently. So `WAVE_LCOE` and `UTILIZATION` in §6 are still literature
+ranges, not company numbers — this revision narrows one gap, not both.
 
-## 2. Defining the estimand (the decision that gates everything)
+## 2. Naming the thing being measured
 
-"The deflation rate" is not well-defined until the estimand is fixed. Four candidates were considered: (i) quality-adjusted price index across the whole market; (ii) the iso-quality frontier path; (iii) the price path of the *specific tier* Panthalassa competes in; (iv) cost per unit of useful work.
+"The deflation rate" isn't a well-posed question until you say the rate of *what*. Four
+candidates were on the table: (i) a quality-adjusted index across the whole market, (ii) the
+path of the iso-quality frontier specifically, (iii) the price path of whichever tier
+Panthalassa actually competes in, or (iv) cost per unit of useful work regardless of tier.
 
-The choice is settled by what Panthalassa actually sells. Convergent evidence — independent technical and trade analyses — places its product squarely in **latency-tolerant commodity inference**: workloads tolerant of 50–150 ms latency (batch model evaluation, video processing, embeddings precompute, offline content generation, agentic pipelines), shaped as small-input / heavy-compute / small-output, and geographically indifferent. It explicitly does *not* compete for sub-5 ms real-time serving (ad targeting, trading, voice, AR/VR), and it is not a training platform. Its differentiator is energy cost and passive seawater cooling, which only matters in segments where compute is energy-bound and the buyer is price-sensitive and delay-tolerant.
+What settles it is what Panthalassa is actually selling. Independent technical and trade
+reporting converges on the same picture: **latency-tolerant commodity inference** —
+batch model evaluation, video processing, embeddings precompute, offline content generation,
+agentic pipelines that can wait 50–150ms and don't care where the silicon physically sits.
+Small input, heavy compute, small output. It is explicitly not chasing sub-5ms real-time
+serving (ad auctions, trading, voice, AR/VR), and it is not a training platform. Its edge, if
+it has one, is energy cost plus passive seawater cooling — which only matters in a segment
+where compute is energy-bound and the buyer is cheap and patient.
 
-This makes Panthalassa a **price-taking provider of commodity inference capacity** — not a seller of any single model's list price. The decision-relevant estimand is therefore a hybrid of (iii) and (iv):
+That makes Panthalassa a **price-taker in commodity inference capacity**, not a merchant of
+any one model's list price. So the estimand that actually matters is a cross of (iii) and
+(iv):
 
-> **The quality-adjusted effective price of commodity (latency-tolerant) inference — the cost per unit of useful work in the segment Panthalassa serves.**
+> **The quality-adjusted price of commodity, latency-tolerant inference — the cost of a unit
+> of useful work in the segment Panthalassa actually serves.**
 
-A price-taking capacity provider must track the *quality-adjusted* commodity price (the cost of a fixed unit of useful work), because buyers route to whaterver delivers their task cheapest, not to a fixed product. Two consequences follow for the spec: (a) the dependent variable is a quality-adjusted price, not a raw list price; (b) because batch pricing has been a roughly constant ~50% multiple of on-demand across the period, the *rate* of decline is approximately invariant to the on-demand-vs-batch choice (a constant multiplier shifts the level, not the log-slope), so the on-demand anchors in the dataset identify the rate even though the structural model applies a batch level.
+A price-taker has to track the quality-adjusted commodity price specifically, because buyers
+route to whatever clears their task cheapest, not to a fixed SKU. Two things fall out of
+that: the dependent variable in the regression below is a quality-adjusted price, not a raw
+list price; and because batch pricing has stayed a roughly constant ~50% multiple of
+on-demand pricing across the whole period, the *rate* of decline barely depends on whether you
+measure it on batch or on-demand — a constant multiplier moves the level, not the slope of
+the log. So the on-demand anchors this study actually has can identify the rate, even though
+the structural model downstream prices the batch level Panthalassa would realistically sell
+at.
 
-## 3. Data
+## 3. The anchor panel
 
-A verified panel of 18 (model × date) price observations spanning 2023-03 to 2026-06, covering OpenAI, Anthropic, and Google across frontier, mid, and small tiers. Each point is a documented launch price or price step-change cross-checked against primary or multiple secondary sources (vendor announcements, official pricing blogs, archival cross-references). Prices are converted to a blended per-million-token figure, `p_blend = w·p_out + (1−w)·p_in`, with `w` set to Panthalassa's expected output share (base case w = 0.30; reported with sensitivity). Tier is retained as an ordinal capability control.
+Twenty-five model-by-date price observations, running 2023-03-14 through 2026-07-21, across
+twenty-two distinct models from OpenAI, Anthropic, and Google, spanning frontier, mid, and
+small tiers. Every point is a documented launch price or a documented step-change, checked
+against a primary source or cross-checked across several secondary ones — vendor
+announcements, official pricing pages, archival snapshots where they exist. Prices convert to
+a single blended figure per million tokens, `p_blend = w·p_out + (1−w)·p_in`, with `w` set to
+Panthalassa's expected output share (base case 0.30, sensitivity reported where it bites).
+Tier is carried through as an ordinal capability control.
 
-## 4. Identification and specification
+## 4. What could break the identification, and the fix for each
 
-The threats the literature on hedonic price indices warns about, and how each is handled:
+- **Uneven deflation across tiers**, including the small tier rising in raw dollar terms:
+  handled by conditioning on capability instead of pooling blind. A raw index confounds price
+  with quality; conditioning splits them apart. The spec: `ln(p_blend) = α + γ·t + tier FE
+  (+ tier×t)`. γ is the quality-adjusted rate; the tier interaction gives per-tier slopes.
+- **Survivorship** — entry, exit, deprecation: a matched-model index quietly drops the cheap
+  newcomers and the expensive has-beens, which is exactly where the price action lives. This
+  hedonic runs on the full unbalanced panel instead, so dead models and newborn ones both get
+  a vote.
+- **New tiers showing up** (the new-goods problem): a matched index reads zero decline when a
+  cheaper tier launches, even though real welfare-relevant prices just fell. The hedonic only
+  partly catches this through its characteristics; the structural model treats "a new,
+  cheaper tier appeared" as a separate deflation mechanism from "an existing product got
+  repriced," rather than conflating the two.
+- **Not enough clusters** — three vendors is thin ground for clustering, and twenty-two
+  models is borderline. Inference here leans on model-clustered standard errors plus a wild
+  cluster bootstrap (Rademacher weights, 2,000 replications). Those errors come out wide, and
+  that's the honest answer, not a defect — the structural stage downstream wants a
+  *distribution* for the deflation parameter, not a false-precision point guess.
+- **The assumption doing the real work — that capability is measured correctly.**
+  Quality-adjusted deflation is only as good as the quality control underneath it. External
+  composite scores (Artificial Analysis, for one) were recalibrated mid-panel (v4.0), so
+  scores from different years aren't strictly comparable — which is itself a version of the
+  same problem. The main specification sidesteps recalibration risk by using tier as an
+  ordinal control: transparent, doesn't need a saturating scale, and uses every data point.
+  What has to be true for that to work: conditional on tier, *when* a model was observed is
+  uncorrelated with unobserved quality drift inside that tier. This is a measurement study,
+  so that assumption is the whole weight-bearing wall.
 
-- **Non-uniform deflation across tiers** (and the small tier rising in raw terms): handled by a hedonic that conditions on capability. A raw index confounds price with quality; conditioning de-confounds. Specification: `ln(p_blend) = α + γ·t + tier FE (+ tier×t)`. γ is the quality-adjusted rate; tier×t gives per-tier slopes.
-- **Entry / exit / deprecation (survivorship)**: a matched-model index would drop entering cheap models and exiting expensive ones — exactly where the price action lives. The hedonic is estimated on the full unbalanced panel, so dead and newborn models both contribute.
-- **New-tier introduction (new-goods problem)**: a matched index records zero decline when a cheaper tier launches even though welfare-relevant prices fell. The characteristics-based hedonic partially captures it; the structural model treats "new cheaper tier appeared" as a distinct deflation mechanism from "existing product repriced."
-- **Few clusters**: 3 vendors is too few to cluster on; ~13 models is borderline. Inference uses **model-clustered SEs plus a wild cluster bootstrap** (Rademacher weights, 2,000 reps). SEs are honestly wide — which is appropriate, because the structural model wants a *distribution* for the deflation parameter, not a false-precision point.
-- **The binding assumption — capability measurement**: quality-adjusted deflation is only as credible as the quality control. External composite indices (e.g., Artificial Analysis) were recalibrated mid-period (v4.0), so cross-year scores are not on a common scale — itself the benchmark-comparability problem. The primary specification therefore uses **tier as an ordinal capability control** (transparent, saturation-free, uses all data); the identifying assumption is that, conditional on tier, the timing of observations is uncorrelated with unobserved within-tier quality drift. This is descriptive measurement, so that is the whole inferential burden.
-
-## 5. Econometric results
+## 5. What the regression says
 
 | Quantity | Estimate |
 |---|---|
-| Pooled quality-adjusted deflation (tier FE) | **−4.8 % / yr** |
-| — wild-bootstrap 95% CI | **−34 % to +34 % / yr** |
-| — clustered p-value on t | 0.81 (not distinguishable from zero) |
-| Frontier-tier slope (well-identified) | **−25 % / yr** |
-| Mid-tier slope | **+606 % / yr — not usable, see below** |
-| Small-tier slope | **+46 % / yr — not usable, see below** |
-| External triangulation (Epoch fixed-benchmark, 2021–24) | **−89 % / yr** |
+| Pooled quality-adjusted deflation (tier FE) | **−4.8% / yr** |
+| — wild-bootstrap 95% interval | **−34% to +39% / yr** |
+| — clustered p-value on t | 0.81 — no different from zero |
+| Frontier-tier slope (the well-identified one) | **−25% / yr** |
+| Mid-tier slope | **+606% / yr — don't use this, see below** |
+| Small-tier slope | **+46% / yr — don't use this either** |
+| External check (Epoch fixed-benchmark, 2021–24) | **−89% / yr** |
 | R² | 0.49 |
 
-*(Superseded 17.0/0.39/32/239 figures below are the 21 July morning revision, prior to the
-same-day panel extension through the July releases; kept for the paper trail.)*
+*(The 17.0 / 0.39 / 32 / 239 figures that show up in the note below belong to the morning-of
+revision, one panel extension before this one. Left in for the paper trail, not because
+they're current.)*
 
-*Revision note (21 July 2026).* The panel previously ran on 17 anchors: a Gemini 2.5 Flash
-row existed in the source workbook but had been left deliberately blank ("not guessed") and
-so never entered the CSV the estimator reads. It is now filled at the on-demand list level
-($0.30 / $2.50 per Mtok) and the model re-estimated. Effects:
+**First revision, 21 July, before breakfast.** The panel had been running on 17 anchors, not
+18 — a Gemini 2.5 Flash row sat in the source workbook the whole time, deliberately left
+blank because nobody wanted to guess at it, and so it never made it into the CSV the
+estimator actually reads. It's filled now, at the on-demand list price ($0.30 / $2.50 per
+Mtok), and the model re-run. What changed: pooled deflation eased from −22.8%/yr to
+−17.0%/yr, and the clustered p-value climbed from 0.23 to 0.39. A single observation moving
+the headline by six points is itself the finding — this panel is too thin to support a sharp
+pooled number, which is an argument *for* carrying a distribution into the structural stage,
+not against it. The frontier slope didn't move (−32%/yr, still the best-identified number
+here) because it's carried by a dense run of contrasts that one new row doesn't touch. The
+mid tier, on the other hand, went from merely under-identified to actively wrong: with two
+anchors — Gemini 2.0 Flash at $0.10/$0.40 in Feb 2025, 2.5 Flash at $0.30/$2.50 in June 2026
+— the fitted slope reads **+239%/yr**. That's not a price increase, it's a product change
+wearing a price increase's clothes: 2.5 Flash bills its internal reasoning tokens at the
+output rate, so the thing behind the "mid" label quietly changed shape and the 30%
+output-weighted blend jumps accordingly. This is precisely the capability-measurement problem
+named in §4, showing up live in the data. Two points cannot tell a price change from a
+product change apart. The mid-tier number stays benched until the monthly fill exists.
 
-- Pooled quality-adjusted deflation **attenuates from −22.8 %/yr to −17.0 %/yr**, and the
-  clustered p-value rises from 0.23 to 0.39. One observation moving the headline by nearly
-  6 percentage points is itself a finding: the panel is too thin to support a precise pooled
-  number, which reinforces rather than undermines the decision to carry a *distribution*
-  into the structural stage.
-- The **frontier slope is unchanged at −32 %/yr** — it is identified off a dense, well-populated
-  set of contrasts and is the estimate the structural model should lean on.
-- **The mid tier did not become identified; it became actively misleading.** With two anchors
-  (Gemini 2.0 Flash at $0.10/$0.40 in 2025-02, Gemini 2.5 Flash at $0.30/$2.50 in 2026-06)
-  the fitted mid-tier slope is **+239 %/yr**. This is a quality-composition artefact, not a
-  price increase: 2.5 Flash bills internal reasoning tokens at the output rate, so the
-  product behind the "mid" label changed, and the blended price `p_blend` (30 % output-weighted)
-  mechanically jumps. This is precisely the mis-measured-quality threat identified in §4 as
-  the binding assumption, now showing up in the data. Two anchors cannot separate a price
-  change from a product change. The mid-tier number remains unusable pending the monthly fill.
+*A note on the level, not just the slope.* The 2026-06-05 anchor itself isn't cleanly
+pinned down. Google raised 2.5 Flash pricing on 2026-07-02 without publishing what it had
+been charging before; some trackers say $0.15/$1.25 for the pre-raise window, but that
+figure is also exactly the batch rate (half of on-demand), so secondary sources can't tell
+the two apart. Re-run at $0.15/$1.25 and pooled deflation comes out to −19.1%/yr (versus
+−17.0%) with a mid-tier slope of +101% (versus +239%) — the frontier slope doesn't budge
+from −32%. Either way the reading is the same. Settling it for good needs an archived
+snapshot of the pricing page dated on or before 2026-06-05.
 
-*Level sensitivity.* The 2026-06-05 anchor level is not cleanly verifiable. Google raised
-2.5 Flash pricing on 2026-07-02 without publishing the prior rate; some trackers report
-$0.15 / $1.25 for the pre-raise window, but that is also exactly the Batch rate (50 % of
-on-demand), so secondary sources cannot separate the two. Re-estimating at $0.15 / $1.25
-gives a pooled slope of **−19.1 %/yr** (vs −17.0 %) and a mid-tier slope of +101 % (vs +239 %) —
-the frontier slope is invariant at −32 %. The qualitative reading is unchanged under either
-level. Resolving this needs a Wayback snapshot of the official pricing page dated on or
-before 2026-06-05.
+**Second revision, same day, after the July release wave landed.** Seven more verified
+anchors went in: Gemini 3.1 Pro (a 2026-02-19 backfill, $2/$12, frontier), Claude Sonnet 5
+(2026-06-30, standard pricing $3/$15 once the introductory window ends — the $2/$10 figure
+everyone's citing is a promotion through 2026-08-31 and isn't used here), the GPT-5.6 family
+at general availability (2026-07-09: Sol at $5/$30 frontier, Terra at $2.50/$15 mid, Luna at
+$1/$6 small), and Google's Flash-line reshuffle (2026-07-21: 3.6 Flash at $1.50/$7.50 mid,
+3.5 Flash-Lite at $0.30/$2.50 small — Flash-Lite quietly inherits the exact price point 2.5
+Flash used to hold). What that did:
 
-*Revision note (21 July 2026, panel extension).* The panel was extended same-day with 7
-verified anchors covering the July 2026 release wave: Gemini 3.1 Pro (2026-02-19 backfill,
-$2/$12, frontier), Claude Sonnet 5 (2026-06-30, standard $3/$15 post-introductory-period —
-the widely-quoted $2/$10 is a promotional rate through 2026-08-31, not used here), the
-GPT-5.6 family at GA (2026-07-09: Sol $5/$30 frontier, Terra $2.50/$15 mid, Luna $1/$6
-small), and Google's Flash-line restructuring (2026-07-21: Gemini 3.6 Flash $1.50/$7.50 mid,
-Gemini 3.5 Flash-Lite $0.30/$2.50 small — Flash-Lite inherits the exact price point 2.5
-Flash held before it). Effects:
+- **Pooled deflation drifted further, to −4.8%/yr, and is now not distinguishable from zero
+  under any reasonable standard** (clustered p = 0.81, bootstrap interval −34% to +39%).
+  Part of what's driving it: Claude Sonnet 5's standard price is flat against Sonnet 4.6 —
+  $3/$15 either way. The frontier's fastest-falling incumbent simply stopped falling this
+  cycle.
+- **The frontier slope eased but held its sign: −25%/yr, down from −32%.** Still the
+  best-identified number in the panel, still the one the structural model should lean its
+  weight on. It moved because GPT-5.6 Sol re-priced the top of the frontier upward at the
+  same time Luna and Terra undercut the middle — dispersion widening within the tier, not a
+  reversal of the trend.
+- **Mid and small are both now misleading, for the same reason as before, just doubled.**
+  Google moved "Flash" up to $1.50/$7.50–9 and let a new "Flash-Lite" name claim the old
+  $0.30/$2.50 slot; OpenAI simultaneously replaced its old two-way split with a three-way
+  Sol/Terra/Luna lineup that didn't exist at the earlier anchor dates. Two points per tier
+  can't distinguish a genuine repricing from a relabeled product — the same
+  capability-measurement threat from §4, now showing up twice. Don't read the mid figure
+  (+606%/yr) or the small one (+46%/yr) as trends. It's the same under-identification problem
+  as the last revision, just with more data feeding it; what actually fixes it is a real
+  matched-product monthly series per tier, not another round of launch-day snapshots.
+- The shape of the finding hasn't changed: the frontier — the only tier that's actually
+  identified — keeps deflating at roughly a tenth of the rate the Epoch fixed-benchmark bound
+  implies (−25% against −89%/yr), which sharpens rather than resolves the tension the
+  structural model exists to explore.
 
-- **Pooled quality-adjusted deflation attenuates further, to −4.8 %/yr, and is now
-  indistinguishable from zero at any reasonable confidence** (clustered p = 0.81, wild
-  bootstrap 95% CI −34% to +34%). A material driver is Claude Sonnet 5's standard price
-  being flat against Sonnet 4.6 ($3/$15 both) — the frontier's steepest incumbent stopped
-  falling this cycle.
-- **The frontier slope softens but stays solidly negative: −25 %/yr (was −32 %)**, still the
-  best-identified number and still the one the structural model should lean on. It moved
-  because GPT-5.6 Sol ($5/$30) re-priced the frontier's top end upward even as Luna/Terra
-  undercut the middle — a within-tier dispersion increase, not a clean trend break.
-- **The mid- and now small-tier slopes are both actively misleading, and for the same
-  reason flagged in the previous revision: tier relabeling, not price motion.** Google's
-  restructuring pushed the "Flash" name to a $1.50/$7.50–9 price point while a new
-  "Flash-Lite" name took over the old $0.30/$2.50 slot; OpenAI simultaneously introduced a
-  three-way Sol/Terra/Luna split that didn't exist at the prior anchor dates. Two anchors
-  per tier cannot separate "this product got repriced" from "this label now points at a
-  different product," which is exactly the mis-measured-quality threat in §4. **Do not read
-  the mid (+606%/yr) or small (+46%/yr) figures as price trends.** This is the same
-  under-identification problem as before, now with more anchors — the fix is a genuine
-  matched-product monthly series per tier, not more point-in-time launches.
-- The qualitative bottom line is unchanged: the frontier — the only well-identified tier —
-  continues to deflate at a rate an order of magnitude below the Epoch fixed-benchmark bound
-  (−25% vs −89%/yr), reinforcing rather than resolving the tension the structural model is
-  built to explore.
-
-*Reconciling with the broader efficiency literature.* This panel's frontier estimate sits
-inside a range the wider literature has independently converged on. Epoch AI's own
-iso-performance analysis (price to clear a fixed capability bar, tracked across GPQA-Diamond,
-MMLU, MATH-500, HumanEval and Chatbot Arena) finds declines from 9× to 900× per year
-depending on the milestone — this study's Epoch triangulation figure (−89%/yr) sits at the
-slow end of that range by design, since it uses a single frontier benchmark rather than the
-full spread. More directly comparable: "The Price of Progress" (arXiv:2511.23455, Nov 2025)
-measures the price of a fixed capability level across knowledge, reasoning, math and
-software-engineering tasks and finds **5–10× annual decline**, decomposed into roughly 3×/yr
-algorithmic efficiency plus hardware and margin-compression effects — but flags a
-**countervailing 3–18×/yr rise in raw frontier-model list prices**, because top-end models
-keep getting bigger and more reasoning-heavy even as price-per-capability falls. That is
-exactly the pattern in this panel: GPT-5.6 Sol ($5/$30) re-pricing the frontier's *list*
-price upward this cycle, even as the quality-adjusted frontier slope stays negative. The two
-studies aren't measuring the same thing (theirs holds capability fixed and asks what it costs;
-this one holds tier fixed and asks what price does), but they agree on the underlying
-mechanism: naive list-price trends and quality-adjusted trends can point in different
-directions in the same data, which is the whole reason this study runs a hedonic instead of
-plotting raw prices.
+*How this squares with the wider efficiency literature.* This panel's frontier number isn't
+an outlier against independent work. Epoch AI's own iso-performance analysis — price to clear
+a fixed capability bar, tracked across GPQA-Diamond, MMLU, MATH-500, HumanEval, and Chatbot
+Arena — finds declines ranging from 9× to 900× a year depending which milestone you pick; the
+Epoch figure used here for triangulation (−89%/yr) sits at the slow end of that range on
+purpose, since it's built off one frontier benchmark rather than the whole spread. Closer to
+home: "The Price of Progress" (arXiv:2511.23455, Nov 2025) prices a fixed capability level
+across knowledge, reasoning, math, and coding tasks and finds a **5–10× annual decline**,
+split roughly into 3×/yr from algorithmic efficiency plus hardware and margin-compression
+effects on top — but it also flags a **countervailing 3–18×/yr rise in raw frontier list
+prices**, because the top of the market keeps getting bigger and more reasoning-heavy even as
+price-per-capability keeps falling. That's exactly the shape of what's in this panel: GPT-5.6
+Sol pushing the frontier's *list* price up this cycle while the quality-adjusted frontier
+slope stays negative underneath it. The two studies aren't measuring the same object — theirs
+holds capability fixed and asks what it costs, this one holds tier fixed and asks what the
+price does — but they land on the same mechanism: raw list-price trends and quality-adjusted
+trends can point in opposite directions in the same underlying data. Which is the entire
+reason to run a hedonic instead of just plotting sticker prices.
 
 ![Price by tier](fig1_price_by_tier.png)
 
-## 6. Structural Monte Carlo
+## 6. The structural model: does one GPU pay for itself
 
-A per-GPU unit-economics model over a 5-year operating life (deploy 2027), discounting at 12%. Revenue per token deflates at the sampled commodity rate; throughput per GPU grows with efficiency; cost is amortized GPU capex + platform/hull capex + marine O&M + wave energy. Parameters are drawn from the gathered literature ranges:
+A per-GPU unit-economics model over a five-year operating life starting 2027, discounted at
+12%. Revenue per token deflates at the sampled commodity rate; throughput per GPU grows with
+efficiency gains; cost is amortized GPU capex, plus platform/hull capex, plus marine upkeep,
+plus wave energy. The priors:
 
-- Wave LCOE: triangular($100, $200, $450)/MWh (academic 2020–2025 range; note this is **above** solar/wind at $25–50/MWh).
-- Energy per output token: lognormal ≈ 5×10⁻⁴ Wh/token (Epoch).
-- GPU capex: ≈ $44k/GPU (8×H100 ≈ $350k); depreciation 2–5 yr; marine O&M 10–40% of capex/yr.
-- **Platform/hull capex** (new this revision): triangular($1.0M, $1.25M, $1.5M)/node ÷ triangular(4,000, 5,000, 6,000) GPUs/node — Panthalassa's own manufacturing-cost figure, allocated per GPU and amortized over the same depreciation life as the GPUs (`PLATFORM_CAPEX_NODE`, `GPUS_PER_NODE` in `config.py`).
-- Utilization (duty cycle): ~0.55 mean (wave intermittency + service downtime + workload fill).
-- PUE: 1.03–1.25 (passive seawater cooling — a genuine, real advantage vs ~1.4 on land).
-- Commodity quality-adjusted price deflation: **now coupled to the hedonic stage** — see below, replacing the earlier hand-set prior.
+- **Wave LCOE**: triangular($100, $200, $450)/MWh — the academic 2020–2025 range, and worth
+  restating plainly: this is *above* solar or wind at $25–50/MWh.
+- **Energy per output token**: lognormal, centered around 5×10⁻⁴ Wh/token (Epoch).
+- **GPU capex**: ≈$44k/GPU (an 8×H100 node runs about $350k); depreciated over 2–5 years;
+  marine O&M running 10–40% of capex annually.
+- **Platform/hull capex** (new this pass): triangular($1.0M, $1.25M, $1.5M) per node, divided
+  by triangular(4,000, 5,000, 6,000) GPUs per node — Panthalassa's own stated manufacturing
+  cost, allocated down to the GPU and amortized on the same schedule as the compute hardware
+  (`PLATFORM_CAPEX_NODE`, `GPUS_PER_NODE` in `config.py`).
+- **Utilization** (duty cycle): centered around 0.55 — wave intermittency, service downtime,
+  and however much of the workload actually fills the gaps.
+- **PUE**: 1.03–1.25. Passive seawater cooling is the one place this thesis has an
+  unambiguous, real edge over roughly 1.4 on land.
+- **Commodity price deflation**: **coupled to the hedonic stage now** — see below, in place
+  of the hand-set number this used to run on.
 
-**Coupling the two stages.** Previously the deflation draw came from a hand-set prior (`DEFLATION_MULT`, centered ≈ −35%/yr) chosen to triangulate the frontier hedonic and the Epoch bound, decoupled from the actual regression output — flagged as a limitation in every prior revision. This revision closes that gap: `wild_bootstrap_t` in `src/analysis.py` now also refits the frontier interaction term under each of the 2,000 wild-bootstrap resamples, producing an empirical distribution of the frontier slope (95% range **−44% to +2.5%/yr** — tighter and more negative-skewed than the old hand-set prior). The Monte Carlo draws its annual price-retention multiplier by resampling directly from that distribution (bootstrap-of-bootstrap, plus a small ±3% jitter so draws aren't limited to exactly 2,000 distinct values) instead of from `DEFLATION_MULT`. `DEFLATION_MULT` remains in `config.py` as the fallback prior for standalone/interactive use (the Streamlit app's manual slider deliberately keeps the old wide hand-set range for exploration — see its own caveat note on why the two can show different odds at the same central setting).
+**Wiring the two stages together.** Until this revision, the deflation draw came from a
+hand-set prior (`DEFLATION_MULT`, centered around −35%/yr) picked to triangulate the frontier
+regression and the Epoch bound — but disconnected from the regression's actual output, which
+every earlier revision flagged and none fixed. That gap closes here. `wild_bootstrap_t` in
+`src/analysis.py` now also refits the frontier interaction term under each of the 2,000 wild
+bootstrap resamples, which produces an empirical distribution for the frontier slope — a 95%
+range of **−45% to +1%/yr**, tighter and more negative-skewed than the old hand-set guess.
+The Monte Carlo now draws its annual price-retention multiplier straight from that
+distribution (a bootstrap of the bootstrap, with a small ±3% jitter mixed in so the draws
+aren't limited to 2,000 discrete values) instead of from `DEFLATION_MULT`. That constant
+stays in `config.py` as a fallback for standalone or interactive use — the Streamlit app's
+manual slider deliberately keeps the old, wider hand-set range open for exploration, and
+explains on-screen why it and this document can land on different odds at the same setting.
 
-**Results (base-case priors, deflation now data-coupled):**
+**Results, base case, deflation now data-coupled:**
 
 | Quantity | Value |
 |---|---|
-| P(NPV per GPU < 0) over 5 yr | **≈ 50 %** (was ≈ 65% under the hand-set prior) |
-| Median NPV per GPU | **≈ −$500** (was ≈ −$34,000) |
-| Energy share of total node cost (median) | **≈ 21 %** |
-| Platform/hull share of total node cost (median) | **≈ 0.2 %** — confirms the concern raised in §1 but shows it's economically small once spread across ~5,000 GPUs/node |
+| P(NPV per GPU < 0) over 5 years | **≈ 50%** (was ≈65% under the old hand-set prior) |
+| Median NPV per GPU | **≈ −$80** (essentially break-even; was ≈ −$34,000) |
+| Energy's share of node cost (median) | **≈ 21%** |
+| Platform/hull's share of node cost (median) | **≈ 0.2%** — confirms the worry raised in §1, but shows it's small once spread across ~5,000 GPUs a node |
 
-The swing from 65% to 50% is not noise — it is the direct, mechanical consequence of the coupling. The old hand-set prior (mean −35%/yr) was, it turns out, meaningfully more pessimistic than what the frontier data itself supports (point estimate −25%/yr, and a bootstrap distribution that's tighter besides). **This is the single largest effect of any change made in this revision**, and it should temper how much weight the exact 65%-vs-50% number carries either way: the model is clearly sensitive to a methodological choice (hand-set vs. data-resampled prior) that has nothing to do with Panthalassa's actual prospects. Treat both numbers as roughly "even odds, order of magnitude" rather than a defensible point forecast.
+That swing from 65% to 50% isn't noise; it's the direct, mechanical result of wiring the
+stages together. The old hand-set prior, mean −35%/yr, turns out to have been meaningfully
+gloomier than what the frontier data itself supports — a point estimate of −25%/yr, sitting
+inside a tighter distribution besides. **This is the single largest thing any change in this
+revision did to the headline number**, and that should discount how much weight the exact
+65%-versus-50% figure carries either way: the model is visibly sensitive to a modeling
+choice — hand-set prior or data-resampled one — that has nothing whatsoever to do with
+Panthalassa's actual prospects. Read both numbers as "roughly even odds," not as competing
+point forecasts.
 
 ![NPV distribution](fig2_npv_distribution.png)
 
-## 7. The headline finding (and it is counter-intuitive)
+## 7. The finding that runs against the pitch
 
-**Wave energy cost is not the binding constraint; price deflation and utilization are.** Energy is only ≈ 21 % of node cost even with the wave-LCOE penalty, because GPU capital amortization dominates inference economics — and the platform/hull capex that carries the actual wave-catching hardware is smaller still (≈ 0.2%, once Panthalassa's own $1–1.5M/node figure is spread across an estimated ~5,000 GPUs/node). Two corollaries:
+**Wave energy cost is not what sinks or floats this. Price deflation and utilization are.**
+Energy comes to only about 21% of node cost even after paying the wave-LCOE premium, because
+GPU capital amortization swamps everything else in inference economics — and the platform
+capex that actually catches the waves is smaller again, roughly 0.2%, once Panthalassa's own
+$1–1.5M-per-node figure gets divided across an estimated 5,000 chips. Two things follow:
 
-1. Panthalassa's *raw* energy-cost story is weak — wave LCOE ($100–450/MWh) is several times solar/wind. The defensible value is **not** cheap generation; it is (a) passive cooling (the PUE advantage is real), (b) avoided transmission/land/interconnect, and (c) access under grid-scarcity and permitting constraints. The arbitrage must be argued on those margins, not on $/MWh.
-2. Because capex-per-token dominates, the model is most sensitive to the race between **price deflation** (erodes revenue/token) and **throughput growth × utilization** (erodes cost/token). The break-even surface below makes this explicit: at high utilization the node survives even fairly fast deflation; at sub-40% duty cycle — plausible given wave intermittency and at-sea servicing — even modest deflation pushes NPV negative.
+1. The *energy* half of Panthalassa's pitch is weak on its own terms — wave LCOE, at
+   $100–450/MWh, runs several times solar or wind. Whatever edge exists here isn't cheap
+   generation; it's passive cooling (a genuine PUE advantage), avoided transmission and land
+   and interconnect costs, and access to capacity in places grid scarcity and permitting
+   would otherwise block. The case has to be built on those margins, not on $/MWh.
+2. Because capex per token dominates the equation, the whole model turns on the race between
+   **price deflation**, which erodes revenue per token, and **throughput growth times
+   utilization**, which erodes cost per token. The break-even map below makes that explicit:
+   run the machines hot and the business survives fairly brutal price declines; let duty
+   cycle drop under about 40% — plausible enough given wave intermittency and repairs done at
+   sea — and even mild deflation is enough to sink it.
 
 ![Break-even frontier](fig3_collapse_frontier.png)
 
-## 8. Honest limitations
+## 8. Where this could still be wrong
 
-- The ≈50% collapse probability (was ≈65% before the two stages were coupled — see §6) is still a function of the chosen priors; its role is to locate the central case, not to forecast. The defensible output is the *structure* and the *break-even frontier*, which hold regardless of the exact prior. That the number itself moved by 15 points on a purely methodological change (hand-set vs. data-coupled deflation prior) is a reason for *more* caution about it, not less.
-- Mid/small-tier deflation is under-identified pending the monthly data fill; the commodity rate is currently imported largely from the frontier estimate and the Epoch bound. The July 2026 release wave (Gemini Flash-line restructuring, OpenAI's Sol/Terra/Luna split) made this worse, not better — see the panel-extension revision note in §5.
-- **The pooled headline is statistically inert.** At −4.8%/yr with p = 0.81, the pooled
-  coefficient should not be quoted as evidence of *any* directional trend; treat §5's
-  frontier-tier estimate (−25%/yr, still solidly identified) as the number this study stands
-  behind, and the pooled figure as a diagnostic of how thin the panel still is.
-- **The two stages are now coupled, but the coupling inherits the hedonic stage's own fragility.** The Monte Carlo's deflation draw now resamples the frontier slope's wild-bootstrap distribution directly (§6) instead of a hand-set prior — but that distribution is itself built on ~13 models across 3 vendors, the same thin-panel problem flagged throughout §4–5. Coupling removes one honesty gap (a prior disconnected from the data) but doesn't manufacture data that isn't there; a future panel revision that moves the frontier point estimate will now flow straight through to the collapse probability, which is the intended behavior but means that number should be expected to keep moving.
-- Throughput growth and price deflation are modeled as independent; in reality they are correlated (the same efficiency gains drive both), which would partly self-hedge the node and is a refinement for the next iteration.
-- Wayback archival URLs could not be machine-fetched in this environment; price provenance rests on primary/secondary sources, which are arguably stronger citations but should be supplemented with archived URLs for full reproducibility.
-- **Platform/hull capex is now modeled, but on soft numbers.** `PLATFORM_CAPEX_NODE` and `GPUS_PER_NODE` (§6) come from the company's own stated manufacturing cost and a secondary, non-company-confirmed capacity estimate, not the same verified-anchor standard the price panel holds itself to. The result (≈0.2% of cost) is robust to fairly large errors in either number — it would take a >100x miss on GPUs/node to make platform capex material — but the inputs themselves remain unverified. No public wave-LCOE or duty-cycle figures exist from the firm to cross-check `WAVE_LCOE`/`UTILIZATION` against, either (see §1).
+- The ≈50% collapse odds (≈65% before the stages were wired together, §6) are still a
+  function of whatever priors went in; their job is to locate the central case, not forecast
+  it. What holds up regardless of the exact prior is the *shape* — the structure, the
+  break-even map. That the headline number itself moved 15 points on a purely methodological
+  change (hand-set prior versus data-coupled one) is a reason to trust it *less*, not more.
+- Mid- and small-tier deflation stay under-identified until the monthly fill exists; the
+  commodity rate this study actually uses is imported mostly from the frontier estimate and
+  the Epoch bound. The July 2026 release wave — Google's Flash reshuffle, OpenAI's
+  Sol/Terra/Luna split — made this worse, not better; see §5.
+- **The pooled headline carries no signal.** At −4.8%/yr with p = 0.81, the pooled
+  coefficient shouldn't be cited as evidence of *any* direction. The number this study
+  actually stands behind is the frontier-tier slope (−25%/yr, §5); treat the pooled figure as
+  a gauge of how thin the panel still is, nothing more.
+- **Coupling the stages didn't manufacture data that isn't there.** The Monte Carlo's
+  deflation draw now resamples the frontier slope's own bootstrap distribution directly (§6)
+  rather than pulling from a disconnected hand-set prior — but that bootstrap distribution is
+  still built on twenty-two models across three vendors, the same thin-panel problem running
+  through §4–§5. What coupling buys is honesty, not precision: a future panel revision that
+  moves the frontier point estimate will now flow straight through to the collapse
+  probability. That's the intended behavior, and it means this number should be expected to
+  keep moving.
+- Throughput growth and price deflation are modeled as independent, when in reality the same
+  efficiency gains likely drive both — which would partly self-hedge the node. Left for the
+  next pass.
+- Archival snapshots couldn't be machine-fetched in this environment, so provenance for the
+  panel rests on primary and secondary sources rather than Wayback URLs. Those are arguably
+  stronger citations on their own, but archived links would still help reproducibility.
+- **Platform/hull capex is modeled now, on soft ground.** `PLATFORM_CAPEX_NODE` and
+  `GPUS_PER_NODE` (§6) come from the company's own stated manufacturing cost and a secondary,
+  non-company-confirmed capacity guess — not the verified-anchor standard the price panel
+  holds itself to. The result (≈0.2% of cost) is robust to fairly large errors in either
+  input — it would take more than a 100× miss on GPUs-per-node to make platform capex matter
+  at all — but the inputs themselves are still unverified. No public wave-LCOE or duty-cycle
+  figures exist from the firm to check `WAVE_LCOE` or `UTILIZATION` against either (§1).
 
-## 9. What the study concludes so far
+## 9. Where this leaves things
 
-The wave-to-inference arbitrage is **plausibly real but fragile, and fragile along axes other than the one the pitch emphasizes.** It is not primarily an energy-cost bet; it is a bet that latency-tolerant commodity inference prices do not fall faster than offshore nodes can raise utilization and throughput, while passive cooling and avoided-infrastructure savings carry the cost advantage that generation cost — or, now confirmed, hull/platform cost — does not. The econometrics say quality-adjusted prices are falling *unevenly*: the pooled estimate has washed out to statistical noise (−4.8%/yr, p = 0.81) as more tiers get contaminated by product relabeling, but the one well-identified tier — frontier — still shows a clear, if slower, decline (−25%/yr, down from −32%/yr pre-panel-extension, and consistent with the independent efficiency-decomposition literature cited in §5), a real possibility of much faster decline per the Epoch bound (−89%/yr), and Anthropic's frontier entrant this cycle (Sonnet 5) priced flat against its predecessor. Now that the structural model draws its deflation prior directly from that frontier estimate's own uncertainty rather than a hand-set guess, the median outcome sits close to break-even (≈50/50 on collapse, median NPV ≈ −$500/GPU) rather than clearly negative (≈65% collapse, median ≈ −$34,000/GPU under the old prior) — a reminder that a meaningful share of this study's headline number was, until this revision, coming from a modeling choice rather than the data. The thesis survives (or narrowly fails) in the same place either way: the high-utilization, slow-commodity-deflation corner of the parameter space, which is precisely the corner the firm must demonstrate empirically with its Ocean-3 pilots, now underway in the northern Pacific with $140M of fresh Series B capital behind them.
+The wave-to-inference arbitrage reads as **plausibly real, and fragile — but fragile along a
+different axis than the one the pitch leans on.** It isn't primarily a bet on cheap energy;
+it's a bet that latency-tolerant commodity inference prices won't fall faster than offshore
+nodes can lift utilization and throughput, with passive cooling and avoided infrastructure
+carrying the cost advantage that generation cost, or now confirmed, hull cost, does not. The
+econometrics say quality-adjusted prices are falling *unevenly*: the pooled estimate has
+washed out into statistical noise (−4.8%/yr, p = 0.81) as more tiers get caught up in product
+relabeling, while the one tier that's actually identified — frontier — still shows a clear,
+if slower, decline (−25%/yr, down from −32% pre-extension, and consistent with the
+independent efficiency literature cited in §5), a real chance of much faster decline per the
+Epoch bound (−89%/yr), and this cycle's frontier entrant from Anthropic priced flat against
+its predecessor. Now that the structural model draws its deflation prior from the frontier
+estimate's own uncertainty rather than a hand-picked guess, the median outcome sits close to
+break-even — roughly even odds on collapse, median NPV around −$80/GPU — rather than clearly
+underwater, as the ≈65% collapse odds and −$34,000 median implied under the old prior. Worth
+sitting with: a meaningful share of this study's headline number was, until this revision,
+coming from a modeling choice rather than the data underneath it. Either way, the thesis
+survives or narrowly fails in the same place: the high-utilization, slow-deflation corner of
+the parameter space — precisely the corner the firm now has to demonstrate for real, with
+Ocean-3 pilots in the water in the northern Pacific and $140M of fresh Series B capital behind
+them.
 
-## 10. Can the deflation risk be hedged?
+## 10. Is the deflation risk actually hedgeable
 
-Everything above treats commodity-inference deflation as a risk Panthalassa simply absorbs. That's the conservative framing, but it's worth asking whether it has to be. A recent working paper, "AI Token Futures Market: Commoditization of Compute and Derivatives Contract Design" (arXiv:2603.21690), makes the case that inference tokens are becoming commoditized enough — standardized units, multiple fungible suppliers, liquid enough pricing — to support real derivatives contracts, and sketches what contract design for that market would need to look like (settlement basis, quality/tier standardization, counterparty structure).
+Everything above treats commodity-inference deflation as a risk Panthalassa simply eats.
+That's the conservative framing, and it's worth asking whether it has to be the only one. A
+recent working paper, "AI Token Futures Market: Commoditization of Compute and Derivatives
+Contract Design" (arXiv:2603.21690), argues that inference tokens are getting commoditized
+enough — standardized units, several fungible suppliers, pricing liquid enough to matter — to
+support real derivatives, and sketches what a contract for that would need: a settlement
+basis, a way to standardize quality and tier, a counterparty structure that holds up.
 
-If that market develops even partially, it changes this study's framing in a specific way. The break-even frontier in §7 treats deflation and utilization as the two axes Panthalassa is exposed to; a token-price forward or futures contract would let the firm (or its investors) lock in a floor on revenue-per-token for some horizon, effectively buying insurance against landing on the wrong side of that frontier — in exchange for giving up the upside if deflation is slower than the hedge price assumed. That doesn't change the underlying unit economics modeled in §6, but it does change what "the thesis survives" means: instead of needing to land in the good corner of the parameter space, the firm would need to land there *or* have hedged the axis it didn't control. Concretely, this looks like: (a) selling forward capacity at a fixed $/Mtok for the first 1–2 years of Ocean-3 operation to de-risk the ramp period when utilization is least proven, keeping the uncapped upside on capacity sold later once duty-cycle data exists to price it properly; or (b) a costlier deflation collar if a liquid enough index counterpart exists.
+If a market like that develops even partway, it reframes the exposure this study has been
+modeling. The break-even map in §7 treats deflation and utilization as the two axes
+Panthalassa is riding; a token-price forward or future would let the firm — or its
+investors — lock in a floor on revenue per token over some horizon, effectively buying
+insurance against landing on the wrong side of that map, at the cost of giving up the upside
+if deflation turns out slower than the hedge assumed. That doesn't touch the unit economics
+modeled in §6. What it changes is what "the thesis survives" actually requires: not that the
+firm land in the good corner of the parameter space, but that it land there *or* have hedged
+the axis it doesn't control. In practice that could mean selling forward capacity at a fixed
+$/Mtok for the first year or two of Ocean-3 operation — de-risking exactly the ramp period
+when utilization is least proven — while keeping uncapped upside on capacity sold later, once
+real duty-cycle data exists to price it properly. A deflation collar is the pricier cousin of
+the same idea, if a liquid enough index counterpart ever exists to write one against.
 
-This is a market-structure observation, not a new result of this study's model — no token futures market currently exists at the liquidity this would require, so treat this as a plausible near-future mitigant to the P(collapse) figures above, not a discount to apply to them today. It's flagged here because a critique that says "this bet only works in a narrow corner of parameter space" is incomplete without asking whether that corner can be entered into on purpose rather than hoped for.
+This belongs in the essay as a market-structure observation, not a result of the model — no
+token futures market currently trades at the liquidity this would require, so treat it as a
+plausible near-future mitigant to the collapse odds above, not a discount to apply to them
+today. It earns its place here because a critique that says "this bet only pencils out in a
+narrow corner of the parameter space" is incomplete if it doesn't ask whether that corner can
+be entered on purpose, rather than just hoped for.
 
-## 11. Generalizing beyond wave energy
+## 11. Does the framework travel beyond wave energy
 
-The structural model in §6 isn't really Panthalassa-specific — strip out `WAVE_LCOE` and it's a generic template for "cheap/stranded energy converted into commodity AI inference," applicable to any comparable energy-arbitrage compute play. The table below places Panthalassa against three other archetypes actually being pursued in the market, using the same three levers this study's own model turns on: energy cost, utilization/duty-cycle, and how mature the underlying energy technology is.
+Strip `WAVE_LCOE` out of the structural model in §6 and what's left is a generic template for
+"cheap or stranded energy converted into commodity AI inference" — one that should apply to
+any comparable energy-arbitrage compute play, not just this one. The table below sets
+Panthalassa against three other archetypes actually being pursued right now, scored on the
+same three levers this study's own model turns on: energy cost, utilization, and how mature
+the underlying energy technology actually is.
 
-**A caveat before the table matters more than the table itself.** Unlike the price panel in §3 — every point independently verified against primary sources — the figures below are order-of-magnitude ranges pulled from general techno-economic literature (see sourcing per row), not company-verified numbers, and no Monte Carlo was run for the comparators. This is a qualitative positioning exercise, not a second structural model. Treat the "read" column as a hypothesis, not a finding.
+**The caveat matters more than the table.** Unlike the price panel in §3, where every point
+is independently verified against a primary source, the figures below are order-of-magnitude
+ranges pulled from general techno-economic literature — not company-confirmed numbers — and
+no Monte Carlo was run for any comparator. This is a positioning exercise, not a second
+structural model. Read the last column as a hypothesis, not a finding.
 
-| Archetype | Real-world example | LCOE range | Utilization/duty-cycle | Technology maturity | Read, relative to Panthalassa |
+| Archetype | Real-world example | LCOE range | Utilization / duty cycle | Technology maturity | Read, against Panthalassa |
 |---|---|---|---|---|---|
-| **Wave energy (offshore)** | Panthalassa | $100–450/MWh (academic WEC literature) | ~0.55 assumed (intermittent, at-sea service) | Early — Ocean-1/2/Wavehopper prototypes, Ocean-3 first commercial-scale pilot in 2026 | Baseline (this study) |
-| **Flare/stranded gas** | Crusoe Energy (~40 sites, US shale) | Not independently published; "free" feedstock (otherwise-flared gas) offset by generation capex — plausibly $15–50/MWh all-in, but this is this study's own estimate, not a sourced Crusoe figure | High — continuous well gas flow, no weather dependency; plausibly 0.80–0.90 | Mature — operating at ~40 sites today, not a pilot | **Structurally favorable vs. wave on both LCOE and utilization** — the two axes this study finds actually bind (§7). If the economics work anywhere in this category, this is where. |
-| **SMR nuclear** | Various (NuScale, GE Hitachi BWRX-300, Rolls-Royce SMR proposals for data-center co-location) | $60–120/MWh current, cited path to $44–54/MWh at Nth-of-a-kind scale (utility/DOE cost studies) | High — baseload, plausibly 0.85–0.95 | Early/uneven — first-of-a-kind projects have overrun (e.g. NuScale-UAMPS cancellation); regulatory timeline risk dominates | Better utilization than wave, worse-to-comparable LCOE today; the binding constraint shifts from "will it be busy enough" to "will it get licensed and built on time" |
-| **Curtailed wind/solar** | Behind-the-meter deals at existing wind/solar sites | $15–60/MWh (curtailed/negative-price power can approach zero; utility-scale solar/wind $37–99/MWh uncurtailed) | Low without storage — plausibly 0.25–0.40, similar-or-worse than wave, since curtailment windows are sparse and non-continuous | Mature generation tech, but the *curtailment-arbitrage business model* is early | Cheapest energy of the four, but likely the *worst* utilization — directly tests this study's own §7 finding that utilization, not LCOE, is what actually decides these bets |
+| **Wave energy (offshore)** | Panthalassa | $100–450/MWh (academic WEC literature) | ~0.55 assumed — intermittent, serviced at sea | Early — Ocean-1/2/Wavehopper prototypes behind it, Ocean-3 is the first commercial-scale pilot | Baseline, this study |
+| **Flare / stranded gas** | Crusoe Energy, ~40 sites across US shale | Not independently published; feedstock is effectively free (otherwise-flared gas), offset by generation capex — plausibly $15–50/MWh all-in, but that's this study's own estimate, not a sourced Crusoe number | High — continuous well flow, no weather dependency; plausibly 0.80–0.90 | Mature — running at scale today, not piloting | **Structurally ahead of wave on both axes that actually bind (§7).** If this category works anywhere, it's here. |
+| **SMR nuclear** | NuScale, GE Hitachi BWRX-300, Rolls-Royce SMR proposals for data-center co-location | $60–120/MWh today; a cited path to $44–54/MWh at nth-of-a-kind scale (utility and DOE cost studies) | High — baseload, plausibly 0.85–0.95 | Early and uneven — first-of-a-kind overruns (the NuScale–UAMPS cancellation, for one); regulatory timeline is the real risk | Better utilization than wave, LCOE worse-to-comparable today; the constraint shifts from "will it stay busy" to "will it get licensed and built on schedule" |
+| **Curtailed wind / solar** | Behind-the-meter deals at existing wind and solar sites | $15–60/MWh (curtailed or negative-price power can approach zero; utility-scale uncurtailed runs $37–99/MWh) | Low without storage — plausibly 0.25–0.40, on par with or worse than wave, since curtailment windows are sparse and don't line up with demand | Mature generation technology; the curtailment-arbitrage *business model* built on top of it is early | Cheapest energy of the four, likely the worst utilization — the sharpest live test of this study's own §7 claim that utilization, not LCOE, is what actually decides these bets |
 
-The one-line takeaway, if this table is right: **among these four, flare-gas plays like Crusoe look structurally best-positioned by this study's own logic** (favorable on the two levers that actually bind), which is a useful sanity check on the framework itself — Crusoe is the one archetype here already operating at commercial scale rather than pursuing it. Curtailed-wind is the sharpest test case for the §7 finding, since it inverts Panthalassa's trade-off (cheapest energy, worst utilization) rather than sharing it. Turning this into a real comparative result — rather than a plausibility table — would mean holding the price-deflation side of the model fixed (it's the same commodity-inference market for all four) and running actual Monte Carlos with properly sourced, archetype-specific priors, which is future work, not this revision.
+If this table holds up, the one-line read is: **flare-gas plays like Crusoe look
+structurally best-positioned by this study's own logic** — favorable on both levers that
+actually bind — which is a useful sanity check on the framework, since Crusoe is the one
+archetype here already running at commercial scale rather than chasing it. Curtailed wind is
+the sharpest test case for §7's claim, because it inverts Panthalassa's own trade-off
+(cheapest energy, worst utilization) instead of sharing it. Turning this from a plausibility
+table into an actual comparative result would mean holding the price-deflation side fixed
+across all four — it's the same commodity-inference market either way — and running real
+Monte Carlos on properly sourced, archetype-specific priors. That's future work, not this
+revision.
